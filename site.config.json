@@ -4,6 +4,7 @@
   "description": "小明的个人博客：技术笔记、折腾记录和一些不成熟的想法。",
   "author": "小明",
   "url": "https://xiaoming-0x0.github.io",
+  "adminUrl": "https://xiaoming-blog-admin.177674883.workers.dev/",
   "repo": "xiaoming-0x0/xiaoming-0x0.github.io",
   "lang": "zh-CN",
   "heroTitle": "在代码与生活之间，*写点什么*",

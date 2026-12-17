@@ -1,16 +1,13 @@
 name = "xiaoming-blog-admin"
 main = "src/worker.mjs"
 compatibility_date = "2026-12-17"
+workers_dev = true
 preview_urls = false
+keep_vars = true
 
 [assets]
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = true
 
-[vars]
-# Replace these for your own Worker and GitHub App before the first deploy.
-PUBLIC_ORIGIN = "https://xiaoming-blog-admin.REPLACE-ME.workers.dev"
-GITHUB_CLIENT_ID = "REPLACE_ME"
-# Stable numeric GitHub account IDs, separated by commas. Default: repo owner only.
-ADMIN_GITHUB_IDS = "350359231"
+# Runtime variables and secrets are set in the Cloudflare dashboard.
