@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" role="img" aria-labelledby="title">
+  <title id="title">傍晚的山路</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#111831"/>
+      <stop offset="1" stop-color="#4a526f"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h960v480H0z"/>
+  <circle cx="705" cy="130" r="44" fill="#f5e7bf"/>
+  <g fill="#eee6d7"><circle cx="130" cy="86" r="2"/><circle cx="240" cy="125" r="2"/><circle cx="395" cy="65" r="2"/><circle cx="847" cy="95" r="2"/><circle cx="561" cy="125" r="2"/></g>
+  <path fill="#414662" d="M0 340 155 192l119 97 147-174 174 172 140-108 225 164v137H0Z"/>
+  <path fill="#222c4a" d="M0 364l159-68 113 59 129-102 212 124 165-79 182 73v109H0Z"/>
+  <path fill="#17213b" d="M0 435q185-52 360-6t308-26q142-53 292-6v83H0Z"/>
+  <path fill="none" stroke="#79d9cd" stroke-width="4" stroke-linecap="round" d="M531 477q-52-28-17-38t97-15"/>
+</svg>
