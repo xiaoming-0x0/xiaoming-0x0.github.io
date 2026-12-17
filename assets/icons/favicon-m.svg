@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="黑底渐变折锋 M">
+<defs><linearGradient id="letter-flow" x1=".02" y1=".25" x2=".98" y2=".6"><stop stop-color="#00E6A8"/><stop offset=".36" stop-color="#22D3EE"/><stop offset=".68" stop-color="#4A9CF5"/><stop offset="1" stop-color="#7C5CFF"/></linearGradient></defs>
+<rect width="128" height="128" rx="24" fill="#000000"/>
+<g fill="url(#letter-flow)"><path d="M17 94 37 31h12l20 26-12 14-12-15-12 38Z"/><path d="M52 94 87 31h12l13 63H95l-9-38L66 94Z"/></g>
+</svg>
