@@ -71,7 +71,7 @@ async function current(request,env) {
 }
 function github(fetcher,path,token,options={}) {
   return fetcher('https://api.github.com'+path, {
-    ...options, redirect:'error', signal:AbortSignal.timeout(15000),
+    ...options, redirect:'manual', signal:AbortSignal.timeout(15000),
     headers:{
       'User-Agent':'xiaoming-blog-admin',
       'X-GitHub-Api-Version':'2026-03-10',
@@ -116,11 +116,12 @@ function compose(draft) {
   return {slug,content:ENCODER.encode(head.concat(['---','',body.trimEnd(),'']).join('\n'))};
 }
 
-export async function handle(request,env,fetcher=fetch) {
+export async function handle(request,env,fetcher=(input,init)=>globalThis.fetch(input,init)) {
   const url=new URL(request.url);
   const origin=env.PUBLIC_ORIGIN;
   const path=url.pathname;
   if (!origin || !origin.startsWith('https://') || url.origin!==origin) return json(421,{error:'访问地址不正确。'});
+  let stage='route';
   try {
     if (path==='/auth/login' && request.method==='GET') {
       if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) return json(503,{error:'管理员登录尚未配置。'});
@@ -138,8 +139,9 @@ export async function handle(request,env,fetcher=fetch) {
       const code=url.searchParams.get('code');
       if (!pending || pending.state!==url.searchParams.get('state') || !code || code.length>256)
         return redirect('/?login=expired',cookie(AUTH));
+      stage='github-token';
       const exchange=await fetcher('https://github.com/login/oauth/access_token',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+        method:'POST',redirect:'manual',signal:AbortSignal.timeout(15000),
         headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
         body:new URLSearchParams({
           client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,
@@ -147,15 +149,18 @@ export async function handle(request,env,fetcher=fetch) {
         })
       });
       if (!exchange.ok) return redirect('/?login=failed',cookie(AUTH));
+      stage='token-response';
       const grant=await exchange.json();
       if (typeof grant.access_token!=='string' || !/^ghu_[A-Za-z0-9_]{20,1000}$/.test(grant.access_token)
           || !Number.isInteger(grant.expires_in) || grant.expires_in < 1)
         return redirect('/?login=failed',cookie(AUTH));
+      stage='github-identity';
       const userRes=await github(fetcher,'/user',grant.access_token);
       if (!userRes.ok) return redirect('/?login=failed',cookie(AUTH));
       const user=await userRes.json();
       if (!allowed(user.id,env) || typeof user.login!=='string') return redirect('/?login=denied',cookie(AUTH),cookie(SESSION));
       const ttl=Math.min(SESSION_TTL,grant.expires_in);
+      stage='save-session';
       const session=await seal(SESSION,{id:user.id,login:user.login,token:grant.access_token,exp:now()+ttl},env);
       return redirect('/',cookie(AUTH),cookie(SESSION,session,ttl));
     }
@@ -179,6 +184,7 @@ export async function handle(request,env,fetcher=fetch) {
       if (!draft) return json(400,{error:'请检查标题、日期、文件名和正文（请求最多 128 KB）。'});
       const target='/repos/'+REPO+'/contents/posts/'+encodeURIComponent(draft.slug)+'.md';
       // No file sha: GitHub allows creation, never overwriting an existing article.
+      stage='github-publish';
       const created=await github(fetcher,target,session.token,{
         method:'PUT',body:JSON.stringify({branch:BRANCH,message:'Publish article: '+draft.slug,content:base64(draft.content)})
       });
@@ -198,6 +204,11 @@ export async function handle(request,env,fetcher=fetch) {
     const secured=new Response(asset.body,asset);
     headers().forEach((value,key)=>secured.headers.set(key,value));
     return secured;
-  } catch { return json(503,{error:'服务暂不可用。若刚点过发表，请先核对仓库再重试。'}); }
+  } catch (error) {
+    // Only log a fixed stage and error class; callback URLs, codes and tokens are never logged here.
+    console.warn('blog-admin handler',stage,error instanceof TypeError?'TypeError':error instanceof DOMException?'DOMException':'Error');
+    if (path==='/auth/callback') return redirect('/?login=unavailable',cookie(AUTH));
+    return json(503,{error:'服务暂不可用。若刚点过发表，请先核对仓库再重试。'});
+  }
 }
 export default { fetch(request,env) { return handle(request,env); } };

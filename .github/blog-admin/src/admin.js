@@ -19,7 +19,7 @@
 
   const error = new URLSearchParams(location.search).get('login');
   if (error) {
-    status.textContent = error === 'denied' ? '这个 GitHub 账号不在管理员名单中。' : '登录未完成，请重新登录。';
+    status.textContent = error === 'denied' ? '这个 GitHub 账号不在管理员名单中。' : error === 'unavailable' ? 'GitHub 登录暂时失败，请稍后重试。' : '登录未完成，请重新登录。';
     history.replaceState(null,'','/');
   }
   fetch('/api/session',{credentials:'same-origin'})
