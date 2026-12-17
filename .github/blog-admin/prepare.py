@@ -10,6 +10,7 @@ DIST.mkdir(exist_ok=True)
 for path in (
     "assets/css/style.css", "assets/css/write.css", "assets/js/common.js",
     "assets/js/write.js", "assets/vendor/marked.min.js",
+    "assets/icons/favicon-m.svg", "assets/icons/brand-mark.svg",
 ):
     target = DIST / path
     target.parent.mkdir(parents=True, exist_ok=True)
