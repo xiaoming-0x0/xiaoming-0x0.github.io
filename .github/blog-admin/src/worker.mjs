@@ -81,6 +81,12 @@ function github(fetcher,path,token,options={}) {
     }
   });
 }
+function articleFile(name) {
+  return typeof name==='string' && name.length>=4 && ENCODER.encode(name).length<=255
+    && !/^[._]/.test(name) && !/[\/\\\x00-\x1f\x7f]/.test(name)
+    && !/[\ud800-\udfff]/u.test(name) && name.endsWith('.md');
+}
+function fileSha(sha) { return typeof sha==='string' && /^[a-f0-9]{40}$/.test(sha); }
 async function readBody(request) {
   if (!request.body || Number(request.headers.get('Content-Length') || 0) > MAX_BODY) throw new Error('size');
   const reader=request.body.getReader();
@@ -168,7 +174,23 @@ export async function handle(request,env,fetcher=(input,init)=>globalThis.fetch(
       const session=await current(request,env);
       return json(200,session ? {admin:true,login:session.login} : {admin:false});
     }
-    if ((path==='/api/logout' || path==='/api/publish') && request.method==='POST') {
+    if (path==='/api/articles' && request.method==='GET') {
+      const session=await current(request,env);
+      if (!session) return json(401,{error:'请先用已授权的 GitHub 账号登录。'});
+      stage='github-list-articles';
+      const response=await github(fetcher,'/repos/'+REPO+'/contents/posts?ref='+BRANCH,session.token);
+      if (response.status===401) return json(401,{error:'GitHub 授权已失效，请重新登录。'});
+      if (response.status===404 || response.status===403)
+        return json(403,{error:'无法读取 posts/，请检查 GitHub 授权和仓库权限。'});
+      if (!response.ok) return json(502,{error:'GitHub 暂时无法返回文章列表。'});
+      const entries=await response.json();
+      if (!Array.isArray(entries)) return json(502,{error:'GitHub 返回的文章列表格式不正确。'});
+      const articles=entries.filter(item=>item?.type==='file' && articleFile(item.name)
+        && item.path==='posts/'+item.name && fileSha(item.sha))
+        .map(({name,sha})=>({name,sha}));
+      return json(200,{articles});
+    }
+    if ((path==='/api/logout' || path==='/api/publish' || path==='/api/delete') && request.method==='POST') {
       if (request.headers.get('Origin')!==origin) return json(403,{error:'请求来源不允许。'});
       if (path==='/api/logout') {
         const h=headers();
@@ -179,6 +201,26 @@ export async function handle(request,env,fetcher=(input,init)=>globalThis.fetch(
       if (!session) return json(401,{error:'请先用已授权的 GitHub 账号登录。'});
       if ((request.headers.get('Content-Type') || '').split(';')[0].trim()!=='application/json')
         return json(415,{error:'请求格式不正确。'});
+      if (path==='/api/delete') {
+        let chosen;
+        try { chosen=await readBody(request); } catch {}
+        if (!chosen || !articleFile(chosen.name) || !fileSha(chosen.sha) || chosen.confirm!==chosen.name)
+          return json(400,{error:'请选择文章，并输入和列表完全一致的文件名。'});
+        stage='github-delete-article';
+        const target='/repos/'+REPO+'/contents/posts/'+encodeURIComponent(chosen.name);
+        const deleted=await github(fetcher,target,session.token,{
+          method:'DELETE',body:JSON.stringify({branch:BRANCH,sha:chosen.sha,message:'Delete article: '+chosen.name})
+        });
+        if (deleted.status===200) {
+          const object=await deleted.json();
+          return json(200,{sha:object.commit?.sha ?? null});
+        }
+        if (deleted.status===401) return json(401,{error:'GitHub 授权已失效，请重新登录。'});
+        if (deleted.status===403) return json(403,{error:'GitHub 拒绝删除。请检查写权限、分支保护或 API 限流。'});
+        if ([404,409,422].includes(deleted.status))
+          return json(409,{error:'文章已变化、不存在，或 GitHub 拒绝了这次更改。请刷新列表后核对。'});
+        return json(502,{error:'GitHub 未确认删除。请先检查仓库，不要重复提交。'});
+      }
       let draft;
       try { draft=compose(await readBody(request)); } catch {}
       if (!draft) return json(400,{error:'请检查标题、日期、文件名和正文（请求最多 128 KB）。'});
@@ -208,7 +250,7 @@ export async function handle(request,env,fetcher=(input,init)=>globalThis.fetch(
     // Only log a fixed stage and error class; callback URLs, codes and tokens are never logged here.
     console.warn('blog-admin handler',stage,error instanceof TypeError?'TypeError':error instanceof DOMException?'DOMException':'Error');
     if (path==='/auth/callback') return redirect('/?login=unavailable',cookie(AUTH));
-    return json(503,{error:'服务暂不可用。若刚点过发表，请先核对仓库再重试。'});
+    return json(503,{error:'服务暂不可用。若刚操作过文章，请先核对仓库再重试。'});
   }
 }
 export default { fetch(request,env) { return handle(request,env); } };
