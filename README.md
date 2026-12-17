@@ -72,6 +72,8 @@ git push -u origin main
 
 ## 二、写一篇文章
 
+打开博客顶部的「写文章」即可在浏览器填写标题、文件名、标签和 Markdown 正文。草稿保存在当前浏览器，也可以下载为 `.md`。写完先点击「复制 Markdown」，再点「去 GitHub 提交」，确认文件在 `posts/`，粘贴并提交。这个入口不需要填 GitHub Token，写入权限仍由 GitHub 控制；只有完成 GitHub 提交后才会发布。公开仓库里不要提交私密稿件。
+
 在 `posts/` 里新建 `my-post.md`，顶部写一小段配置，下面是正文：
 
 ```markdown

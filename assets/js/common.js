@@ -79,8 +79,12 @@
     var nav = document.getElementById('nav-links');
     if (nav && cfg.nav && cfg.nav.length) {
       var here = (location.pathname.split('/').pop() || 'index.html');
-      nav.innerHTML = cfg.nav.map(function (item) {
-        var cls = item.href === here ? ' class="is-active"' : '';
+      var links = cfg.nav.slice();
+      if (!links.some(function (item) { return item.href === 'write.html'; })) {
+        links.push({href: 'write.html', label: '写文章'});
+      }
+      nav.innerHTML = links.map(function (item) {
+        var cls = item.href === here ? ' class="is-active" aria-current="page"' : '';
         return '<a href="./' + esc(item.href) + '"' + cls + '>' + esc(item.label) + '</a>';
       }).join('');
     }
