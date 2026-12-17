@@ -102,7 +102,14 @@
   background: var(--bg);
 }
 .admin-articles { margin-top: 28px; }
-.admin-articles summary { cursor: pointer; font-weight: 650; }
+.admin-articles h2 { margin: 0 0 8px; font-size: clamp(18px, 2vw, 22px); }
+.writer-admin-link:not([hidden]) {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 7px 14px;
+  border: 1px solid var(--line-strong); border-radius: 10px; color: var(--accent);
+  background: var(--bg-soft); font-size: 14px; font-weight: 650;
+}
+.writer-admin-link:hover { border-color: var(--accent); }
+#admin-articles-delete:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .admin-articles label { margin-top: 12px; }
 
 @media (min-width: 901px) {
