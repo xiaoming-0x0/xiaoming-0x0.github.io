@@ -26,14 +26,16 @@ html = re.sub(r'<link rel="alternate"[^>]+>\s*', "", html, count=1)
 for file in ("index.html", "tags.html", "about.html"):
     html = html.replace('href="./' + file + '"', 'href="https://xiaoming-0x0.github.io/' + file + '"')
 html = html.replace('href="./write.html"', 'href="/"')
-title = '<h1><span class="title-gradient">写文章</span></h1>'
-html = html.replace(title, title + """
-    <div class="write-actions">
-      <a id="admin-login" href="/auth/login" hidden>用 GitHub 登录</a>
+entry = '    <p id="writer-admin-entry"><a class="writer-admin-link" href="https://xiaoming-blog-admin.177674883.workers.dev/">管理员登录 / 管理文章</a></p>'
+if html.count(entry) != 1:
+    raise RuntimeError("Expected the administrator entry in write.html")
+html = html.replace(entry, """    <div class="write-actions" aria-label="管理员操作">
+      <a class="writer-admin-link" id="admin-login" href="/auth/login">用 GitHub 登录</a>
+      <a class="writer-admin-link" id="admin-delete-jump" href="#admin-articles" hidden>删除文章</a>
       <button type="button" id="admin-logout" hidden>退出登录</button>
     </div>
     <p id="admin-session" role="status"></p>
-    <p id="admin-publish-status" role="status"></p>""")
+    <p id="admin-publish-status" role="status"></p>""", 1)
 html = html.replace(
     "在这里写 Markdown。草稿只保存在当前浏览器，不会上传。写好后，复制 Markdown，再到 GitHub 粘贴并提交。",
     "草稿保存在当前浏览器。管理员登录后可以直接发表，内容将提交到公开博客仓库。"
@@ -47,11 +49,11 @@ html = html.replace(
     '<p class="write-help">发表后会自动提交到 <code>posts/</code>，不会覆盖已有文章。站点会在 GitHub Pages 构建后更新。</p>'
 )
 manager = '''
-    <details id="admin-articles" class="admin-articles" hidden>
-      <summary>管理文章 / 删除</summary>
+    <section id="admin-articles" class="admin-articles" aria-labelledby="admin-articles-title" hidden>
+      <h2 id="admin-articles-title">删除文章</h2>
       <p>只删除 GitHub 中选中的 Markdown 文件，配图不受影响。旧版本仍保存在 Git 历史里。</p>
       <div class="write-actions">
-        <button type="button" id="admin-articles-load">加载文章列表</button>
+        <button type="button" id="admin-articles-load">刷新文章列表</button>
       </div>
       <label for="admin-articles-list">文章文件</label>
       <select id="admin-articles-list" disabled><option value="">请选择文章</option></select>
@@ -62,10 +64,10 @@ manager = '''
         <button type="button" id="admin-articles-delete" disabled>确认删除</button>
       </div>
       <p id="admin-articles-status" role="status"></p>
-    </details>
+    </section>
 '''
 html = html.replace("  </main>", manager + "  </main>", 1)
-html = html.replace("</body>", '<script src="/admin.js"></script>\n</body>')
+html = html.replace("</body>", '<script src="/admin.js?v=admin-entry"></script>\n</body>')
 
 if "去 GitHub 提交" in html or 'id="admin-publish"' not in html or 'id="admin-login"' not in html:
     raise RuntimeError("Writer markup changed; update the admin template")

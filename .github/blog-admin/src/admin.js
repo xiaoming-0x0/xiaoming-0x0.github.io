@@ -4,6 +4,7 @@
   const publish = document.getElementById('admin-publish');
   const login = document.getElementById('admin-login');
   const logout = document.getElementById('admin-logout');
+  const deleteJump = document.getElementById('admin-delete-jump');
   const session = document.getElementById('admin-session');
   const status = document.getElementById('admin-publish-status');
   const names = ['slug','title','date','tags','folder','summary','body'];
@@ -49,16 +50,17 @@
     isAdmin = Boolean(account.admin);
     login.hidden = isAdmin;
     logout.hidden = !isAdmin;
+    deleteJump.hidden = !isAdmin;
     publish.disabled = !isAdmin || busy;
     session.textContent = isAdmin ? '已登录：@' + account.login : '仅授权的管理员可以管理文章。';
     sessionEpoch++;
     if (!isAdmin) {
       loading=false;
-      panel.open=false;
       articleStatus.textContent='';
       setArticles([]);
     }
     articleControls();
+    if (isAdmin) loadArticles();
   }
 
   const error = new URLSearchParams(location.search).get('login');
@@ -112,7 +114,7 @@
     articleControls();
   });
   confirmation.addEventListener('input',articleControls);
-  load.addEventListener('click',async ()=>{
+  async function loadArticles() {
     if (!isAdmin || busy || loading) return;
     const epoch=sessionEpoch;
     loading=true;
@@ -135,7 +137,8 @@
     } finally {
       if (epoch===sessionEpoch) { loading=false;articleControls(); }
     }
-  });
+  }
+  load.addEventListener('click',loadArticles);
   remove.addEventListener('click',async ()=>{
     const article=selected();
     if (!isAdmin || busy || loading || !article || confirmation.value!==article.name) return;
