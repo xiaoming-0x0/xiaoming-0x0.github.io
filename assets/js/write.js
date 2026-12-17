@@ -95,7 +95,7 @@
   });
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (!ready()) return;
+    if (!document.getElementById('write-github') || !ready()) return;
     // Do not put draft text in a URL, browser history, or a remote request.
     var url = new URL(githubCreate);
     url.searchParams.set('filename', value('slug') + '.md');

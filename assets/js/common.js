@@ -85,7 +85,14 @@
       }
       nav.innerHTML = links.map(function (item) {
         var cls = item.href === here ? ' class="is-active" aria-current="page"' : '';
-        return '<a href="./' + esc(item.href) + '"' + cls + '>' + esc(item.label) + '</a>';
+        var href = './' + item.href;
+        if (item.href === 'write.html' && cfg.adminUrl) {
+          try {
+            var admin = new URL(cfg.adminUrl);
+            if (admin.protocol === 'https:' && !admin.username && !admin.password) href = admin.href;
+          } catch (e) { /* keep the local writer when adminUrl is invalid */ }
+        }
+        return '<a href="' + esc(href) + '"' + cls + '>' + esc(item.label) + '</a>';
       }).join('');
     }
 
