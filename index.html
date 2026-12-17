@@ -8,7 +8,8 @@
   <meta name="theme-color" content="#08090c">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%2300e6a8'/%3E%3C/svg%3E">
   <link rel="alternate" type="application/rss+xml" title="RSS" href="./feed.xml">
-  <link rel="stylesheet" href="./assets/css/style.css?v=20261217">
+  <link rel="stylesheet" href="./assets/css/style.css?v=20261217-title">
+  <link rel="stylesheet" href="./assets/css/home.css?v=compact-motion">
   <script>
     (function () {
       try {
@@ -29,7 +30,6 @@
       <a class="brand" href="./index.html"><span class="brand-dot"></span><span class="brand-name">小明的博客</span></a>
       <nav class="nav-links" id="nav-links">
         <a href="./index.html">首页</a>
-        <a href="./tags.html">标签</a>
         <a href="./about.html">关于</a>
         <a href="./write.html">写文章</a>
       </nav>
@@ -40,24 +40,43 @@
     </div>
   </header>
 
-  <main class="page">
-    <section class="hero fade-in">
-      <div class="hero-eyebrow" id="hero-eyebrow">记录代码、折腾与思考</div>
-      <h1 id="hero-title">在代码与生活之间，<span class="hl">写点什么</span></h1>
-      <p id="hero-text">这里放技术笔记、踩坑记录和生活碎片。</p>
-    </section>
-
-    <div class="toolbar">
-      <label class="search-box" for="q">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-        <input id="q" type="search" placeholder="搜索标题、摘要、标签…" autocomplete="off" spellcheck="false">
-        <kbd class="kbd">/</kbd>
-      </label>
-      <div class="tag-row" id="tag-row"></div>
+  <main class="folder-page">
+    <div class="page library-masthead">
+      <section class="hero fade-in">
+        <div class="hero-eyebrow" id="hero-eyebrow">记录代码、折腾与思考</div>
+        <h1 id="hero-title">在代码与生活之间，<span class="hl">写点什么</span></h1>
+        <p id="hero-text">写下技术笔记、踩过的坑，还有生活里值得留一笔的事。</p>
+      </section>
     </div>
-
-    <div class="timeline" id="timeline"></div>
-    <div id="list-state"></div>
+    <div class="page library-home">
+      <aside class="library-sidebar" aria-label="文章分类">
+        <details class="library-folders" id="folder-panel" open>
+          <summary><span class="folder-heading">文章分类</span><span class="folder-summary-hint" aria-hidden="true"></span></summary>
+          <nav id="folder-tree" aria-label="文件夹分类">
+            <p class="library-wait">正在加载分类…</p>
+          </nav>
+        </details>
+      </aside>
+      <div class="library-main">
+        <section class="library-results" aria-labelledby="results-title">
+          <div class="library-toolbar">
+            <div class="library-where">
+              <p class="library-breadcrumb" id="folder-trail" hidden></p>
+              <h2 id="results-title">全部文章</h2>
+              <p id="results-count" class="library-count" role="status"></p>
+            </div>
+            <div class="library-search">
+              <label class="sr-only" for="q">搜索文章</label>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m19.5 19.5-4-4"/></svg>
+              <input id="q" type="search" placeholder="搜索文章…" autocomplete="off">
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+          </div>
+          <div class="library-list" id="timeline"></div>
+          <div id="list-state"></div>
+        </section>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -68,6 +87,6 @@
   </footer>
 
   <script src="./assets/js/common.js?v=20261217-admin"></script>
-  <script src="./assets/js/index.js"></script>
+  <script src="./assets/js/index.js?v=folder-tree"></script>
 </body>
 </html>

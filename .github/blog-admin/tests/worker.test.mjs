@@ -141,3 +141,19 @@ test('a changed file produces a conflict; no deletion is retried automatically',
   assert.equal((await handle(remove(choice,session),env,mock)).status,409);
   assert.equal(calls.length,3);
 });
+
+test('folder metadata is written as a classification without changing the post URL', async () => {
+  const {session,mock,calls}=await login();
+  const response=await handle(pub({...good,folder:'技术 ／ 后端 / 数据库'},session),env,mock);
+  assert.equal(response.status,201);
+  const [target,options]=calls.at(-1);
+  assert.ok(target.endsWith('/contents/posts/my-post.md'));
+  const text=Buffer.from(JSON.parse(options.body).content,'base64').toString('utf8');
+  assert.match(text,/^folder: "技术\/后端\/数据库"$/m);
+});
+test('malformed folder is rejected before touching GitHub',async()=>{
+  const {session,mock,calls}=await login();
+  const res=await handle(pub({...good,folder:'技术//后端'},session),env,mock);
+  assert.equal(res.status,400);
+  assert.equal(calls.length,2);
+});

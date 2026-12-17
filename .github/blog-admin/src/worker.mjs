@@ -107,17 +107,22 @@ function compose(draft) {
   const {slug,title,date,body}=draft;
   const tags=draft.tags ?? '';
   const summary=draft.summary ?? '';
+  const folder=draft.folder ?? '';
   const single=(x,max)=>typeof x==='string' && x.length<=max && !/[\r\n\u0000]/.test(x);
   if (!single(slug,80) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
       || !single(title,160) || !title.trim()
       || !single(date,10) || !/^\d{4}-\d{2}-\d{2}$/.test(date)
-      || !single(tags,160) || !single(summary,200)
+      || !single(tags,160) || !single(summary,200) || !single(folder,160)
       || typeof body!=='string' || !body.trim() || body.includes('\0')) return null;
   const timestamp=Date.parse(date+'T00:00:00Z');
   if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0,10)!==date) return null;
+  const parts=folder.trim() ? folder.replaceAll('／','/').split('/').map(part=>part.trim()) : [];
+  if (parts.length>4 || parts.some(part=>!part || [...part].length>40 || part==='.' || part==='..'
+    || part.includes(String.fromCharCode(92)) || [...part].some(c=>c.charCodeAt(0)<32 || c.charCodeAt(0)===127))) return null;
   const list=tags.split(/[,，]/).map(item=>item.trim()).filter(Boolean);
   const head=['---','title: "'+title.trim()+'"','date: '+date];
   if (list.length) head.push('tags: ['+list.join(', ')+']');
+  if (parts.length) head.push('folder: "'+parts.join('/')+'"');
   if (summary.trim()) head.push('summary: "'+summary.trim()+'"');
   return {slug,content:ENCODER.encode(head.concat(['---','',body.trimEnd(),'']).join('\n'))};
 }

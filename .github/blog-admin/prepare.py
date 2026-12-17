@@ -26,7 +26,8 @@ html = re.sub(r'<link rel="alternate"[^>]+>\s*', "", html, count=1)
 for file in ("index.html", "tags.html", "about.html"):
     html = html.replace('href="./' + file + '"', 'href="https://xiaoming-0x0.github.io/' + file + '"')
 html = html.replace('href="./write.html"', 'href="/"')
-html = html.replace("<h1>写文章</h1>", """<h1>写文章</h1>
+title = '<h1><span class="title-gradient">写文章</span></h1>'
+html = html.replace(title, title + """
     <div class="write-actions">
       <a id="admin-login" href="/auth/login" hidden>用 GitHub 登录</a>
       <button type="button" id="admin-logout" hidden>退出登录</button>
@@ -66,6 +67,6 @@ manager = '''
 html = html.replace("  </main>", manager + "  </main>", 1)
 html = html.replace("</body>", '<script src="/admin.js"></script>\n</body>')
 
-if "去 GitHub 提交" in html or 'id="admin-publish"' not in html:
+if "去 GitHub 提交" in html or 'id="admin-publish"' not in html or 'id="admin-login"' not in html:
     raise RuntimeError("Writer markup changed; update the admin template")
 (DIST / "index.html").write_text(html,encoding="utf-8")

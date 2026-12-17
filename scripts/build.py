@@ -141,8 +141,25 @@ def load_config():
     return {}
 
 
-def collect_posts():
+def folder_parts(value):
+    """Treat a folder as article metadata, never as a filesystem path."""
+    if not isinstance(value, str) or not value.strip() or len(value) > 160:
+        return []
+    parts = [part.strip() for part in value.replace("／", "/").split("/")]
+    if len(parts) > 4 or any(
+        not part or len(part) > 40 or part in (".", "..")
+        or any(ord(char) < 32 or ord(char) == 127 for char in part) or chr(92) in part
+        for part in parts
+    ):
+        return []
+    return parts
+
+
+def collect_posts(site=None):
     posts = []
+    configured = (site or {}).get("articleFolders", {})
+    if not isinstance(configured, dict):
+        configured = {}
     if not POSTS_DIR.exists():
         return posts
 
@@ -177,6 +194,7 @@ def collect_posts():
             "date": dt.strftime("%Y-%m-%dT%H:%M:%S"),
             "dateText": dt.strftime("%Y-%m-%d"),
             "tags": as_list(meta.get("tags") or meta.get("categories")),
+            "folder": folder_parts(meta.get("folder")) or folder_parts(configured.get(slug)) or ["未分类"],
             "summary": summary,
             "cover": str(meta.get("cover") or ""),
             "readingTime": max(1, math.ceil(words / 350)),
@@ -253,7 +271,7 @@ def build_sitemap(site, posts):
 def main():
     print("-> 构建博客索引")
     site = load_config()
-    posts = collect_posts()
+    posts = collect_posts(site)
     out = write_index(site, posts)
     build_feed(site, posts)
     build_sitemap(site, posts)
