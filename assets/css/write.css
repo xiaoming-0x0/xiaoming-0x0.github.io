@@ -105,12 +105,11 @@
 .admin-articles summary { cursor: pointer; font-weight: 650; }
 .admin-articles label { margin-top: 12px; }
 
-@media (min-width: 901px) and (min-height: 660px) {
-  .write-preview { position: sticky; top: 82px; }
-  .write-preview iframe {
-    height: clamp(320px, calc(100vh - 220px), 640px);
-    height: clamp(320px, calc(100dvh - 220px), 640px);
-  }
+@media (min-width: 901px) {
+  /* Keep both card edges aligned as the editor is resized. */
+  .write-workspace { align-items: stretch; }
+  .write-preview { display: flex; flex-direction: column; }
+  .write-preview iframe { flex: 1 1 0px; height: auto; min-height: 320px; }
 }
 @media (max-width: 900px) {
   .write-workspace { grid-template-columns: minmax(0, 1fr); }

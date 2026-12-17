@@ -1,13 +1,5 @@
-/* Share one left edge across the masthead and the folder column. */
-.folder-page {
-  --library-width: 936px;
-  --library-gutter: clamp(14px, 3vw, 24px);
-  flex: 1;
-}
-.folder-page :is(.library-masthead, .library-home) {
-  max-width: var(--library-width);
-  padding-inline: var(--library-gutter);
-}
+/* Both homepage sections use the same .page width and gutters as About. */
+.folder-page { flex: 1; }
 .folder-page .library-masthead {
   padding-block: clamp(22px, 3vw, 32px) 0;
   text-align: left;
