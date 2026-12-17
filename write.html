@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#08090c">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%2300e6a8'/%3E%3C/svg%3E">
   <link rel="alternate" type="application/rss+xml" title="RSS" href="./feed.xml">
-  <link rel="stylesheet" href="./assets/css/style.css?v=20261217">
+  <link rel="stylesheet" href="./assets/css/style.css?v=20261217-title">
   <link rel="stylesheet" href="./assets/css/write.css?v=folders">
   <script>
     (function () {
@@ -42,7 +42,7 @@
   </header>
 
   <main class="page write-page">
-    <h1>写文章</h1>
+    <h1><span class="title-gradient">写文章</span></h1>
     <p class="write-help">在这里写 Markdown。草稿只保存在当前浏览器，不会上传。写好后，复制 Markdown，再到 GitHub 粘贴并提交。</p>
     <noscript><p>写作工具需要 JavaScript。也可以直接在 GitHub 的 posts 目录新建 Markdown 文件。</p></noscript>
     <div class="write-workspace">
@@ -73,7 +73,7 @@
         </label>
       </form>
       <section class="write-preview" aria-labelledby="write-preview-title">
-        <h2 id="write-preview-title">正文预览</h2>
+        <h2 id="write-preview-title"><span class="title-gradient">正文预览</span></h2>
         <p class="write-help">预览不加载图片，也不运行 HTML。</p>
         <iframe id="write-preview" title="Markdown 正文预览" sandbox referrerpolicy="no-referrer"></iframe>
       </section>
