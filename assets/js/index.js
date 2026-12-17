@@ -1,205 +1,207 @@
-/* ==========================================================================
-   首页：时间线 + 搜索 + 标签筛选
-   ========================================================================== */
+/* 首页的文件夹索引、搜索和文章列表。分类只影响导航，不更改文章网址。 */
 (function () {
   'use strict';
-  var B = window.Blog;
-  var data = { site: {}, posts: [] };
-  var state = { tag: '', q: '' };
+  const B = window.Blog;
+  const folders = new Map();
+  const links = new Map();
+  const toggles = new Map();
+  const state = { folder: '', tag: '', q: '' };
+  let posts = [];
+  let serial = 0;
+  let input;
+  const folderIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  const allIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14"/></svg>';
+  const caret = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
 
-  function ready(fn) {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
-    else fn();
+  function el(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = value;
+    return node;
   }
 
-  ready(function () {
-    B.getJSON('./posts/index.json').then(function (res) {
-      data.site = res.site || {};
-      data.posts = (res.posts || []).slice();
-      B.bindChrome(data.site);
-      renderHero();
-      renderHeroTitle();
-      renderTags();
-      readHash();
-      render();
-      bindSearch();
-      document.body.classList.add('is-ready');
-    }).catch(function () {
-      failState();
-    });
-  });
-
-  /* ---------- hero ---------- */
-  function renderHero() {
-    var eb = document.getElementById('hero-eyebrow');
-    if (eb && data.site.subtitle) eb.textContent = data.site.subtitle;
-    var p = document.getElementById('hero-text');
-    if (p && data.site.heroText) p.textContent = data.site.heroText;
-  }
-
-  function renderHeroTitle() {
-    var h1 = document.getElementById('hero-title');
-    var t = data.site.heroTitle;
-    if (!h1 || !t) return;
-    h1.innerHTML = B.esc(t).replace(/\*(.+?)\*/g, '<span class="hl">$1</span>');
-  }
-
-  /* ---------- 标签 ---------- */
-  function countTags() {
-    var map = {};
-    data.posts.forEach(function (p) {
-      (p.tags || []).forEach(function (t) {
-        if (!map[t]) map[t] = 0;
-        map[t]++;
+  function buildTree() {
+    const roots = new Map();
+    posts.forEach(post => {
+      let children = roots;
+      post.folder.forEach((name, i) => {
+        const path = post.folder.slice(0, i + 1).join('/');
+        if (!children.has(name)) {
+          const branch = { name, path, count: 0, children: new Map() };
+          children.set(name, branch);
+          folders.set(path, branch);
+        }
+        const branch = children.get(name);
+        branch.count++;
+        children = branch.children;
       });
     });
-    return map;
+    const tree = document.getElementById('folder-tree');
+    tree.replaceChildren(folderLink('全部文章', '', posts.length, allIcon), branchList(roots));
   }
 
-  function renderTags() {
-    var box = document.getElementById('tag-row');
-    if (!box) return;
-    var map = countTags();
-    var names = Object.keys(map).sort(function (a, b) { return map[b] - map[a]; });
-    var total = data.posts.length;
-
-    var html = '<button class="chip is-active" data-tag="">全部<span class="n">' + total + '</span></button>';
-    html += names.map(function (n) {
-      return '<button class="chip" data-tag="' + B.esc(n) + '">' + B.esc(n) +
-             '<span class="n">' + map[n] + '</span></button>';
-    }).join('');
-    box.innerHTML = html;
-
-    box.addEventListener('click', function (e) {
-      var btn = e.target.closest('.chip');
-      if (!btn) return;
-      state.tag = btn.getAttribute('data-tag') || '';
-      syncChips();
-      writeHash();
-      render();
+  function folderLink(label, path, count, icon) {
+    const link = el('a', 'folder-link' + (path ? '' : ' library-all'));
+    link.href = path ? '#folder=' + encodeURIComponent(path) : '#all';
+    const mark = el('span');
+    mark.innerHTML = icon; // Icons are static; folder names are inserted as text.
+    mark.setAttribute('aria-hidden', 'true');
+    link.append(mark.firstElementChild, el('span', 'folder-label', label), el('span', 'folder-count', count));
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+      if (window.matchMedia('(max-width: 760px)').matches) {
+        document.getElementById('folder-panel').open = false;
+      }
     });
+    links.set(path, link);
+    return link;
   }
 
-  function syncChips() {
-    document.querySelectorAll('#tag-row .chip').forEach(function (c) {
-      c.classList.toggle('is-active', (c.getAttribute('data-tag') || '') === state.tag);
+  function branchList(branches) {
+    const list = el('ul', 'folder-list');
+    const order = Array.from(branches.values()).sort((a, b) => {
+      if (a.name === '未分类') return b.name === '未分类' ? 0 : 1;
+      if (b.name === '未分类') return -1;
+      return a.name.localeCompare(b.name, 'zh-CN');
     });
+    order.forEach(branch => {
+      const row = el('li');
+      const line = el('div', 'folder-line');
+      row.appendChild(line);
+      if (branch.children.size) {
+        const children = branchList(branch.children);
+        children.id = 'folder-children-' + (++serial);
+        const button = el('button', 'folder-toggle');
+        button.type = 'button';
+        button.innerHTML = caret;
+        button.setAttribute('aria-controls', children.id);
+        function expand(expanded) {
+          children.hidden = !expanded;
+          button.setAttribute('aria-expanded', String(expanded));
+          button.setAttribute('aria-label', (expanded ? '折叠 ' : '展开 ') + branch.name);
+        }
+        expand(branch.path.split('/').length === 1);
+        button.addEventListener('click', () => expand(children.hidden));
+        toggles.set(branch.path, expand);
+        line.appendChild(button);
+        row.appendChild(children);
+      } else {
+        const indent = el('span', 'folder-indent');
+        indent.setAttribute('aria-hidden', 'true');
+        line.appendChild(indent);
+      }
+      line.appendChild(folderLink(branch.name, branch.path, branch.count, folderIcon));
+      list.appendChild(row);
+    });
+    return list;
   }
 
-  /* ---------- 列表 ---------- */
-  function match(p) {
-    if (state.tag && (p.tags || []).indexOf(state.tag) === -1) return false;
-    var q = state.q.trim().toLowerCase();
-    if (!q) return true;
-    var hay = [p.title, p.summary, p.search, (p.tags || []).join(' ')].join(' ').toLowerCase();
-    return hay.indexOf(q) !== -1;
+  function readHash() {
+    const query = new URLSearchParams(location.hash.slice(1));
+    const requested = query.get('folder') || '';
+    state.folder = folders.has(requested) ? requested : '';
+    state.tag = state.folder ? '' : (query.get('tag') || '');
+    links.forEach((link, path) => {
+      if (!state.tag && path === state.folder) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+    if (state.folder) {
+      const parts = state.folder.split('/');
+      parts.slice(0, -1).forEach((_, i) => toggles.get(parts.slice(0, i + 1).join('/'))?.(true));
+    }
+  }
+
+  function card(post) {
+    const article = el('article', 'library-card');
+    const link = el('a');
+    link.href = './post.html?p=' + encodeURIComponent(post.slug);
+    const meta = el('div', 'library-meta');
+    const time = el('time', '', post.dateText || B.formatDate(post.date));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(post.dateText || '')) time.dateTime = post.dateText;
+    meta.append(time, el('span', 'article-folder', post.folder.join(' / ')));
+    if (post.readingTime) meta.appendChild(el('span', '', post.readingTime + ' 分钟阅读'));
+    link.append(meta, el('h3', '', post.title));
+    if (post.summary) link.appendChild(el('p', '', post.summary));
+    const next = el('span', 'library-next');
+    next.innerHTML = caret;
+    link.appendChild(next);
+    article.appendChild(link);
+    return article;
   }
 
   function render() {
-    var box = document.getElementById('timeline');
-    var stateBox = document.getElementById('list-state');
-    if (!box) return;
-
-    var list = data.posts.filter(match);
-
-    if (!data.posts.length) {
-      box.innerHTML = '';
-      if (stateBox) {
-        stateBox.innerHTML = '<div class="empty"><strong>还没有文章</strong>' +
-          '在 <code>posts/</code> 文件夹里新建一个 <code>.md</code> 文件，然后运行 <code>python scripts/build.py</code>。</div>';
-      }
-      return;
-    }
-
-    if (!list.length) {
-      box.innerHTML = '';
-      if (stateBox) {
-        stateBox.innerHTML = '<div class="empty"><strong>没有匹配的文章</strong>' +
-          '换一个关键词，或者 <a href="#" id="clear-filter">清除筛选</a>。</div>';
-        var c = document.getElementById('clear-filter');
-        if (c) c.addEventListener('click', function (e) {
-          e.preventDefault();
-          state.tag = ''; state.q = '';
-          var input = document.getElementById('q');
-          if (input) input.value = '';
-          syncChips(); writeHash(); render();
-        });
-      }
-      return;
-    }
-
-    if (stateBox) stateBox.innerHTML = '';
-    box.innerHTML = list.map(card).join('');
-  }
-
-  function card(p) {
-    var tags = (p.tags || []).map(function (t) {
-      return '<span>' + B.esc(t) + '</span>';
-    }).join('');
-    var summary = p.summary ? '<p class="tl-summary">' + B.esc(p.summary) + '</p>' : '';
-    var meta = '<span>' + B.esc(p.dateText || B.formatDate(p.date)) + '</span>';
-    if (p.readingTime) meta += '<span class="sep">/</span><span>' + p.readingTime + ' 分钟</span>';
-    if (p.words) meta += '<span class="sep">/</span><span>' + p.words + ' 字</span>';
-
-    return '<div class="tl-item">' +
-      '<a class="tl-card" href="./post.html?p=' + encodeURIComponent(p.slug) + '">' +
-        '<div class="tl-date">' + meta + '</div>' +
-        '<h2 class="tl-title">' + B.esc(p.title) + '</h2>' +
-        summary +
-        (tags ? '<div class="tl-tags">' + tags + '</div>' : '') +
-      '</a>' +
-    '</div>';
-  }
-
-  /* ---------- 搜索 ---------- */
-  function bindSearch() {
-    var input = document.getElementById('q');
-    if (!input) return;
-    var timer = null;
-    input.addEventListener('input', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        state.q = input.value;
-        render();
-      }, 120);
+    const q = state.q.trim().toLowerCase();
+    const list = posts.filter(post => {
+      const path = post.folder.join('/');
+      if (state.folder && path !== state.folder && !path.startsWith(state.folder + '/')) return false;
+      if (state.tag && !(post.tags || []).includes(state.tag)) return false;
+      return !q || [post.title, post.summary, post.search, path, ...(post.tags || [])]
+        .join(' ').toLowerCase().includes(q);
     });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === '/' && document.activeElement !== input) {
-        e.preventDefault();
+    const branch = folders.get(state.folder);
+    const trail = document.getElementById('folder-trail');
+    trail.hidden = !branch;
+    trail.textContent = branch ? '文章分类 / ' + branch.path.split('/').join(' / ') : '';
+    document.getElementById('results-title').textContent =
+      branch ? branch.name : (state.tag ? '标签：' + state.tag : '全部文章');
+    document.getElementById('results-count').textContent = q ? '找到 ' + list.length + ' 篇文章' : list.length + ' 篇文章';
+    document.getElementById('timeline').replaceChildren(...list.map(card));
+    const empty = document.getElementById('list-state');
+    empty.replaceChildren();
+    if (!list.length) {
+      const message = el('div', 'empty');
+      message.append(el('strong', '', posts.length ? '没有匹配的文章' : '还没有文章'));
+      if (posts.length) {
+        const reset = el('a', '', '查看全部文章');
+        reset.href = '#all';
+        reset.addEventListener('click', () => {
+          state.q = ''; input.value = '';
+          if (location.hash === '#all') render();
+        });
+        message.append('换一个关键词，或者', reset, '。');
+      }
+      empty.appendChild(message);
+    }
+  }
+
+  function bindSearch() {
+    let timer;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { state.q = input.value; render(); }, 120);
+    });
+    document.addEventListener('keydown', event => {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === '/'
+        && !event.target.matches?.('input, textarea, select, [contenteditable]')) {
+        event.preventDefault();
         input.focus();
         input.select();
-      }
-      if (e.key === 'Escape' && document.activeElement === input) {
-        input.value = ''; state.q = ''; render(); input.blur();
+      } else if (event.key === 'Escape' && event.target === input) {
+        clearTimeout(timer);
+        input.value = ''; state.q = ''; render();
       }
     });
   }
 
-  /* ---------- hash 同步：#tag=xxx ---------- */
-  function readHash() {
-    var m = /tag=([^&]+)/.exec(location.hash || '');
-    if (m) {
-      state.tag = decodeURIComponent(m[1]);
-      syncChips();
-    }
-  }
-
-  function writeHash() {
-    var h = state.tag ? '#tag=' + encodeURIComponent(state.tag) : '';
-    try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {}
-  }
-
-  /* ---------- 失败态 ---------- */
-  function failState() {
-    var box = document.getElementById('timeline');
-    var stateBox = document.getElementById('list-state');
-    if (box) box.innerHTML = '';
-    if (stateBox) {
-      stateBox.innerHTML = '<div class="empty"><strong>还没有生成文章索引</strong>' +
-        '在项目根目录运行 <code>python scripts/build.py</code>，' +
-        '或推送到 GitHub 后等待 Actions 自动构建。</div>';
-    }
-    var p = document.getElementById('hero-text');
-    if (p) p.textContent = '索引文件 posts/index.json 尚未生成。';
-  }
+  B.getJSON('./posts/index.json').then(data => {
+    const site = data.site || {};
+    posts = (data.posts || []).map(post => ({
+      ...post, folder: Array.isArray(post.folder) && post.folder.length ? post.folder : ['未分类']
+    }));
+    B.bindChrome(site);
+    if (site.subtitle) document.getElementById('hero-eyebrow').textContent = site.subtitle;
+    if (site.heroText) document.getElementById('hero-text').textContent = site.heroText;
+    if (site.heroTitle) document.getElementById('hero-title').innerHTML = B.esc(site.heroTitle).replace(/\*(.+?)\*/g, '<span class="hl">$1</span>');
+    input = document.getElementById('q');
+    if (window.matchMedia('(max-width: 760px)').matches) document.getElementById('folder-panel').open = false;
+    buildTree();
+    readHash();
+    render();
+    bindSearch();
+    window.addEventListener('hashchange', () => { readHash(); render(); });
+    document.body.classList.add('is-ready');
+  }).catch(() => {
+    document.getElementById('folder-tree').replaceChildren(el('p', 'library-wait', '暂时无法加载分类。'));
+    document.getElementById('list-state').replaceChildren(el('p', 'empty', '暂时无法加载文章，请稍后刷新。'));
+  });
 })();

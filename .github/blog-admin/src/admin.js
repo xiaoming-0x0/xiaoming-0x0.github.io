@@ -6,7 +6,7 @@
   const logout = document.getElementById('admin-logout');
   const session = document.getElementById('admin-session');
   const status = document.getElementById('admin-publish-status');
-  const names = ['slug','title','date','tags','summary','body'];
+  const names = ['slug','title','date','tags','folder','summary','body'];
   const panel = document.getElementById('admin-articles');
   const list = document.getElementById('admin-articles-list');
   const confirmation = document.getElementById('admin-articles-confirm');

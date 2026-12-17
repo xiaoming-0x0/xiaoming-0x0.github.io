@@ -10,7 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%2300e6a8'/%3E%3C/svg%3E">
   <link rel="alternate" type="application/rss+xml" title="RSS" href="./feed.xml">
   <link rel="stylesheet" href="./assets/css/style.css?v=20261217">
-  <link rel="stylesheet" href="./assets/css/write.css">
+  <link rel="stylesheet" href="./assets/css/write.css?v=folders">
   <script>
     (function () {
       try {
@@ -31,7 +31,6 @@
       <a class="brand" href="./index.html"><span class="brand-dot"></span><span class="brand-name">小明的博客</span></a>
       <nav class="nav-links" id="nav-links">
         <a href="./index.html">首页</a>
-        <a href="./tags.html">标签</a>
         <a href="./about.html">关于</a>
         <a href="./write.html" class="is-active" aria-current="page">写文章</a>
       </nav>
@@ -54,6 +53,10 @@
           <small id="write-slug-hint">用小写英文字母、数字和短横线，不用加 .md。</small>
           <label>日期 <input id="write-date" type="date" required></label>
           <label>标签（选填） <input id="write-tags" maxlength="160" placeholder="技术, 随笔"></label>
+          <label class="write-full">文件夹分类（选填）
+            <input id="write-folder" type="text" maxlength="160" placeholder="技术 / 后端" aria-describedby="write-folder-hint" autocomplete="off">
+          </label>
+          <small id="write-folder-hint">用「/」创建子分类，最多四层。留空时归入「未分类」。</small>
           <label class="write-full">摘要（选填） <input id="write-summary" maxlength="200"></label>
         </div>
         <label for="write-body">Markdown 正文</label>
@@ -81,6 +84,6 @@
   </footer>
   <script src="./assets/js/common.js?v=20261217-admin"></script>
   <script src="./assets/vendor/marked.min.js"></script>
-  <script src="./assets/js/write.js?v=20261217-admin"></script>
+  <script src="./assets/js/write.js?v=folders"></script>
 </body>
 </html>
