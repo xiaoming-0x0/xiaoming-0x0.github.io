@@ -22,9 +22,6 @@
       var site = (res[1] && res[1].site) || {};
       B.bindChrome(site);
 
-      var title = document.querySelector('h1');
-      if (title && site.author) title.textContent = '关于 ' + site.author;
-
       if (!md) {
         box.innerHTML = '<p style="color:var(--text-mute)">还没有关于页内容。编辑 <code>pages/about.md</code> 即可。</p>';
         return;
