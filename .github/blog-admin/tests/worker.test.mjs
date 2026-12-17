@@ -21,7 +21,17 @@ async function login(id=owner,result=201) {
     calls.push([href,init]);
     if (href==='https://github.com/login/oauth/access_token') return Response.json({access_token:token,expires_in:28800});
     if (href==='https://api.github.com/user') return Response.json({id:Number(id),login:'test-owner'});
-    if (href==='https://api.github.com/repos/'+repo+'/contents/posts/my-post.md') {
+    if (href==='https://api.github.com/repos/'+repo+'/contents/posts?ref=main') {
+      return Response.json([
+        {name:'示例.md',path:'posts/示例.md',sha:'a'.repeat(40),type:'file'},
+        {name:'../README.md',path:'posts/../README.md',sha:'b'.repeat(40),type:'file'},
+        {name:'_hidden.md',path:'posts/_hidden.md',sha:'b'.repeat(40),type:'file'},
+        {name:'link.md',path:'posts/link.md',sha:'b'.repeat(40),type:'symlink'},
+        {name:'index.json',path:'posts/index.json',sha:'b'.repeat(40),type:'file'}
+      ]);
+    }
+    if (href==='https://api.github.com/repos/'+repo+'/contents/posts/my-post.md'
+      || href==='https://api.github.com/repos/'+repo+'/contents/posts/'+encodeURIComponent('示例.md')) {
       return Response.json({commit:{sha:'9'.repeat(40)}},{status:result});
     }
     throw new Error('unexpected target');
@@ -96,4 +106,38 @@ test('a name conflict is reported without retrying or adding a file sha',async()
   assert.equal(rejected.status,409);
   assert.equal(calls.length,3);
   assert.equal(Object.hasOwn(JSON.parse(calls.at(-1)[1].body),'sha'),false);
+});
+
+const choice={name:'示例.md',confirm:'示例.md',sha:'a'.repeat(40)};
+function remove(data,cookie='',source=origin) {
+  return req('/api/delete',{method:'POST',headers:{Origin:source,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify(data)});
+}
+test('list and delete require current admin permission; write requires correct origin and typed filename',async()=>{
+  assert.equal((await handle(req('/api/articles'),env,silent)).status,401);
+  assert.equal((await handle(remove(choice),env,silent)).status,401);
+  const {session,mock,calls}=await login();
+  assert.equal((await handle(remove(choice,session,'https://other.example'),env,mock)).status,403);
+  assert.equal((await handle(remove(choice,session),{...env,ADMIN_GITHUB_IDS:'1'},mock)).status,401);
+  for (const bad of [{...choice,confirm:'另一个.md'},{...choice,sha:'wrong'},...['../README.md','sub/item.md','sub\\item.md','index.json'].map(name=>({...choice,name,confirm:name}))]) {
+    assert.equal((await handle(remove(bad,session),env,mock)).status,400);
+  }
+  assert.equal(calls.length,2);
+});
+test('list returns only post files; deletion is scoped to the chosen file, branch and exact hash',async()=>{
+  const {session,mock,calls}=await login(owner,200);
+  const listing=await handle(req('/api/articles',{headers:{Cookie:session}}),env,mock);
+  assert.deepEqual((await listing.json()).articles,[{name:choice.name,sha:choice.sha}]);
+  const deleted=await handle(remove(choice,session),env,mock);
+  assert.equal(deleted.status,200);
+  assert.deepEqual(await deleted.json(),{sha:'9'.repeat(40)});
+  const [target,options]=calls.at(-1);
+  assert.equal(target,'https://api.github.com/repos/'+repo+'/contents/posts/'+encodeURIComponent(choice.name));
+  assert.equal(options.method,'DELETE');
+  assert.equal(options.redirect,'manual');
+  assert.deepEqual(JSON.parse(options.body),{branch:'main',sha:choice.sha,message:'Delete article: '+choice.name});
+});
+test('a changed file produces a conflict; no deletion is retried automatically',async()=>{
+  const {session,mock,calls}=await login(owner,409);
+  assert.equal((await handle(remove(choice,session),env,mock)).status,409);
+  assert.equal(calls.length,3);
 });
