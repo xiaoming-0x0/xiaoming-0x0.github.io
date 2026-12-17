@@ -79,9 +79,20 @@
     var nav = document.getElementById('nav-links');
     if (nav && cfg.nav && cfg.nav.length) {
       var here = (location.pathname.split('/').pop() || 'index.html');
-      nav.innerHTML = cfg.nav.map(function (item) {
-        var cls = item.href === here ? ' class="is-active"' : '';
-        return '<a href="./' + esc(item.href) + '"' + cls + '>' + esc(item.label) + '</a>';
+      var links = cfg.nav.slice();
+      if (!links.some(function (item) { return item.href === 'write.html'; })) {
+        links.push({href: 'write.html', label: '写文章'});
+      }
+      nav.innerHTML = links.map(function (item) {
+        var cls = item.href === here ? ' class="is-active" aria-current="page"' : '';
+        var href = './' + item.href;
+        if (item.href === 'write.html' && cfg.adminUrl) {
+          try {
+            var admin = new URL(cfg.adminUrl);
+            if (admin.protocol === 'https:' && !admin.username && !admin.password) href = admin.href;
+          } catch (e) { /* keep the local writer when adminUrl is invalid */ }
+        }
+        return '<a href="' + esc(href) + '"' + cls + '>' + esc(item.label) + '</a>';
       }).join('');
     }
 
