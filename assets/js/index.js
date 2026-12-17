@@ -183,6 +183,73 @@
     });
   }
 
+  function bindFolderResize() {
+    const layout = document.querySelector('.library-home');
+    const divider = document.getElementById('folder-resize');
+    if (!layout || !divider) return;
+    const desktop = window.matchMedia('(min-width: 761px)');
+    const min = 168, max = 360, fallback = 200;
+    const key = 'xiaoming-blog-folder-width';
+    let preferred = fallback, current = fallback, drag = null;
+
+    try {
+      const saved = Number(localStorage.getItem(key));
+      if (Number.isFinite(saved) && saved >= min && saved <= max) preferred = saved;
+    } catch (_) { /* Width still works in this tab. */ }
+
+    function upperLimit() {
+      const style = getComputedStyle(layout);
+      const available = layout.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return Math.max(min, Math.min(max, Math.floor(available * 0.45)));
+    }
+    function apply(width) {
+      const upper = upperLimit();
+      current = Math.min(upper, Math.max(min, Math.round(width)));
+      layout.style.setProperty('--folder-width', current + 'px');
+      divider.setAttribute('aria-valuenow', String(current));
+      divider.setAttribute('aria-valuemax', String(upper));
+      divider.setAttribute('aria-valuetext', current + ' 像素');
+    }
+    function save() {
+      preferred = current;
+      try { localStorage.setItem(key, String(preferred)); } catch (_) { /* Optional persistence. */ }
+    }
+    function finish(event, commit) {
+      if (!drag || drag.id !== event.pointerId) return;
+      drag = null;
+      layout.classList.remove('is-resizing');
+      if (commit) save();
+      else apply(preferred);
+    }
+
+    divider.addEventListener('pointerdown', event => {
+      if (!desktop.matches || drag || !event.isPrimary || event.button !== 0) return;
+      divider.setPointerCapture(event.pointerId);
+      drag = { id: event.pointerId, x: event.clientX, start: current };
+      layout.classList.add('is-resizing');
+      divider.focus({ preventScroll: true });
+      event.preventDefault();
+    });
+    divider.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) apply(drag.start + event.clientX - drag.x);
+    });
+    divider.addEventListener('pointerup', event => finish(event, true));
+    divider.addEventListener('pointercancel', event => finish(event, false));
+    divider.addEventListener('lostpointercapture', event => finish(event, false));
+    divider.addEventListener('dblclick', () => { apply(fallback); save(); });
+    divider.addEventListener('keydown', event => {
+      const step = event.shiftKey ? 32 : 8;
+      const widths = { ArrowLeft: current - step, ArrowRight: current + step, Home: min, End: upperLimit() };
+      if (!Object.hasOwn(widths, event.key)) return;
+      event.preventDefault();
+      apply(widths[event.key]);
+      save();
+    });
+    window.addEventListener('resize', () => { if (!drag) apply(preferred); });
+    apply(preferred);
+  }
+
+  bindFolderResize();
   B.getJSON('./posts/index.json').then(data => {
     const site = data.site || {};
     posts = (data.posts || []).map(post => ({

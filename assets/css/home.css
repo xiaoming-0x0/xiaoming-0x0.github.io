@@ -18,9 +18,10 @@
 .library-home {
   --catalog-border: var(--line-strong);
   display: grid;
-  grid-template-columns: minmax(160px, 180px) minmax(0, 1fr);
+  --library-gap: clamp(18px, 2.5vw, 24px);
+  grid-template-columns: var(--folder-width, 200px) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(16px, 2.5vw, 24px);
+  gap: var(--library-gap);
 }
 .library-main { min-width: 0; }
 .library-sidebar { min-width: 0; position: sticky; top: 90px; }
@@ -153,4 +154,39 @@
     animation: none; transition: none;
   }
   .folder-link:hover, .library-card a:hover { transform: none; }
+}
+
+/* Desktop splitter: add a hit area without using room inside the folder panel. */
+#folder-resize {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: calc(100% + var(--library-gap) / 2);
+  width: 18px;
+  transform: translateX(-50%);
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: 6px;
+  z-index: 2;
+}
+#folder-resize::before {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px 50%;
+  border-left: 1px solid var(--line-strong);
+}
+#folder-resize::after {
+  content: "";
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 6px; height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 99px;
+  background: var(--text-mute);
+}
+#folder-resize:is(:hover, :focus-visible)::after,
+.library-home.is-resizing #folder-resize::after { background: var(--accent); }
+#folder-resize:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.library-home.is-resizing { user-select: none; cursor: col-resize; }
+@media (max-width: 760px) {
+  #folder-resize { display: none; }
 }
